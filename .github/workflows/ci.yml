@@ -1,0 +1,49 @@
+name: Android CI & Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run unit tests & build debug APK
+        run: ./gradlew :app:testFossDebugUnitTest :app:assembleFossDebug --no-daemon
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p dist
+          APK=$(find app/build/outputs/apk/foss/debug -name "*.apk" | head -n 1)
+          cp "$APK" "dist/OTP-Messages-${GITHUB_REF_NAME:-debug}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: otp-messages-apk
+          path: dist/*.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.apk
+          generate_release_notes: true

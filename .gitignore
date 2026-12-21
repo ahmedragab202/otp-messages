@@ -1,0 +1,17 @@
+*.iml
+*.aab
+.gradle
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+keystore.jks
+keystore.properties
+*.jks
+*.keystore
+CONTEXT.md
+out/
+fastlane/fastlane.json
+fastlane/report.xml
+.kotlin/
