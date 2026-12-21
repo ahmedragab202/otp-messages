@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.graphics.drawable.toDrawable
@@ -51,6 +52,7 @@ import org.fossify.messages.activities.NewConversationActivity
 import org.fossify.messages.activities.SimpleActivity
 import org.fossify.messages.activities.ThreadActivity
 import org.fossify.messages.activities.VCardViewerActivity
+import org.fossify.messages.forwarding.ui.QuickForwardPickerActivity
 import org.fossify.messages.databinding.ItemAttachmentDocumentBinding
 import org.fossify.messages.databinding.ItemAttachmentImageBinding
 import org.fossify.messages.databinding.ItemAttachmentAudioBinding
@@ -329,16 +331,40 @@ class ThreadAdapter(
     private fun forwardMessage() {
         val message = getSelectedItems().firstOrNull() as? Message ?: return
         val attachment = message.attachment?.attachments?.firstOrNull()
-        Intent(activity, NewConversationActivity::class.java).apply {
-            action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_TEXT, message.body)
-
-            if (attachment != null) {
-                putExtra(Intent.EXTRA_STREAM, attachment.getUri())
+        val options = arrayOf(
+            "Forward via Email / SMS (OTP Forwarder)",
+            "Forward to SMS Conversation"
+        )
+        AlertDialog.Builder(activity)
+            .setTitle(R.string.forward_message)
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        Intent(activity, QuickForwardPickerActivity::class.java).apply {
+                            putExtra(QuickForwardPickerActivity.EXTRA_DIRECT_MESSAGE_ID, message.id)
+                            putExtra(QuickForwardPickerActivity.EXTRA_DIRECT_SENDER, message.senderPhoneNumber)
+                            putExtra(QuickForwardPickerActivity.EXTRA_DIRECT_SENDER_NAME, message.senderName)
+                            putExtra(QuickForwardPickerActivity.EXTRA_DIRECT_BODY, message.body)
+                            putExtra(QuickForwardPickerActivity.EXTRA_DIRECT_SUB_ID, message.subscriptionId)
+                            putExtra(QuickForwardPickerActivity.EXTRA_DIRECT_TIMESTAMP_MS, message.date.toLong() * 1000L)
+                            activity.startActivity(this)
+                        }
+                        finishActMode()
+                    }
+                    1 -> {
+                        Intent(activity, NewConversationActivity::class.java).apply {
+                            action = Intent.ACTION_SEND
+                            putExtra(Intent.EXTRA_TEXT, message.body)
+                            if (attachment != null) {
+                                putExtra(Intent.EXTRA_STREAM, attachment.getUri())
+                            }
+                            activity.startActivity(this)
+                        }
+                        finishActMode()
+                    }
+                }
             }
-
-            activity.startActivity(this)
-        }
+            .show()
     }
 
     private fun getSelectedItems(): ArrayList<ThreadItem> {
